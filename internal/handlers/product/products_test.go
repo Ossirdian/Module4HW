@@ -15,6 +15,13 @@ import (
 	testifymock "github.com/stretchr/testify/mock"
 )
 
+func assertBodyContains(t *testing.T, w *httptest.ResponseRecorder, want string) {
+	t.Helper()
+	if !strings.Contains(w.Body.String(), want) {
+		t.Fatalf("expected response body to contain %q, got %q", want, w.Body.String())
+	}
+}
+
 // Get Product - Ready
 func TestGetAllProducts_Success(t *testing.T) {
 	// Мокаем storage — он вернёт один продукт.
@@ -37,6 +44,7 @@ func TestGetAllProducts_Success(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", w.Code)
 	}
+	assertBodyContains(t, w, `"Name":"Dog Food"`)
 }
 func TestGetAllProducts_Error(t *testing.T) {
 	// Мокаем storage — он будет возвращать ошибку
@@ -56,6 +64,7 @@ func TestGetAllProducts_Error(t *testing.T) {
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("expected 500, got %d", w.Code)
 	}
+	assertBodyContains(t, w, "Failed to retrieve products")
 }
 
 // =======================
@@ -87,7 +96,8 @@ func TestCreateProduct_Success(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", w.Code)
 	}
-
+	assertBodyContains(t, w, `"status":"Product created successfully"`)
+	assertBodyContains(t, w, `"id":1`)
 }
 
 func TestCreateProduct_BadRequest(t *testing.T) {
@@ -110,7 +120,7 @@ func TestCreateProduct_BadRequest(t *testing.T) {
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected status 400, got %d", w.Code)
 	}
-
+	assertBodyContains(t, w, `"error":"Bad request"`)
 }
 
 func TestCreateProduct_Fail(t *testing.T) {
@@ -136,7 +146,7 @@ func TestCreateProduct_Fail(t *testing.T) {
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("expected status 500, got %d", w.Code)
 	}
-
+	assertBodyContains(t, w, "Failed to create product")
 }
 
 // =======================
@@ -170,6 +180,8 @@ func TestUpdateProduct_Success(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", w.Code)
 	}
+	assertBodyContains(t, w, `"status":"Product updated successfully"`)
+	assertBodyContains(t, w, `"id":1`)
 }
 
 func TestUpdateProduct_BadRequest(t *testing.T) {
@@ -196,6 +208,7 @@ func TestUpdateProduct_BadRequest(t *testing.T) {
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected status 400, got %d", w.Code)
 	}
+	assertBodyContains(t, w, `"message":"Invalid JSON payload"`)
 }
 
 func TestUpdateProduct_Fail(t *testing.T) {
@@ -225,6 +238,7 @@ func TestUpdateProduct_Fail(t *testing.T) {
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("expected status 500, got %d", w.Code)
 	}
+	assertBodyContains(t, w, "Failed to update product")
 }
 
 // =======================
@@ -256,6 +270,8 @@ func TestDeleteProduct_Success(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", w.Code)
 	}
+	assertBodyContains(t, w, `"status":"Product deleted successfully"`)
+	assertBodyContains(t, w, `"id":1`)
 }
 
 func TestDeleteProduct_BadRequest(t *testing.T) {
@@ -277,6 +293,7 @@ func TestDeleteProduct_BadRequest(t *testing.T) {
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("expected status 400, got %d", w.Code)
 	}
+	assertBodyContains(t, w, `"message":"Product ID is required"`)
 }
 
 func TestDeleteProduct_Fail(t *testing.T) {
@@ -304,4 +321,5 @@ func TestDeleteProduct_Fail(t *testing.T) {
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("expected status 500, got %d", w.Code)
 	}
+	assertBodyContains(t, w, "Failed to delete product")
 }
