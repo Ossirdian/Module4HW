@@ -3,6 +3,7 @@ package product
 import (
 	"context"
 	"errors"
+	productmocks "go-pet-shop/internal/handlers/product/mocks"
 	"go-pet-shop/internal/models"
 	"log/slog"
 	"net/http"
@@ -11,18 +12,16 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi"
+	testifymock "github.com/stretchr/testify/mock"
 )
 
 // Get Product - Ready
 func TestGetAllProducts_Success(t *testing.T) {
 	// Мокаем storage — он вернёт один продукт.
-	mock := &ProductsMock{
-		GetAllProductsFunc: func(ctx context.Context) ([]models.Product, error) {
-			return []models.Product{
-				{ID: 1, Name: "Dog Food"},
-			}, nil
-		},
-	}
+	mock := productmocks.NewProducts(t)
+	mock.On("GetAllProducts", testifymock.Anything).
+		Return([]models.Product{{ID: 1, Name: "Dog Food"}}, nil).
+		Once()
 
 	// Создаем HTTP-запрос GET /products
 	req := httptest.NewRequest(http.MethodGet, "/products", nil)
@@ -41,11 +40,10 @@ func TestGetAllProducts_Success(t *testing.T) {
 }
 func TestGetAllProducts_Error(t *testing.T) {
 	// Мокаем storage — он будет возвращать ошибку
-	mock := &ProductsMock{
-		GetAllProductsFunc: func(ctx context.Context) ([]models.Product, error) {
-			return nil, errors.New("DB error")
-		},
-	}
+	mock := productmocks.NewProducts(t)
+	mock.On("GetAllProducts", testifymock.Anything).
+		Return([]models.Product(nil), errors.New("DB error")).
+		Once()
 
 	// Создаем запрос
 	req := httptest.NewRequest(http.MethodGet, "/products", nil)
@@ -66,14 +64,15 @@ func TestGetAllProducts_Error(t *testing.T) {
 
 func TestCreateProduct_Success(t *testing.T) {
 	// TODO: Написать Unit-тест для создания продукта (200 OK)
-	mock := &ProductsMock{
-		CreateProductFunc: func(ctx context.Context, product models.Product) (int, error) {
-			return 1, nil
-		},
-	}
+	mock := productmocks.NewProducts(t)
+	mock.On("CreateProduct", testifymock.Anything, testifymock.MatchedBy(func(p models.Product) bool {
+		return p.Name == "Dog Food" && p.Price == 20 && p.Stock == 5
+	})).
+		Return(1, nil).
+		Once()
 
 	// Создаем HTTP-запрос POST /products
-	body := `{"Name":"Dog Food", "Price":20, "Stock":2}`
+	body := `{"Name":"Dog Food", "Price":20, "Stock":5}`
 	req := httptest.NewRequest(http.MethodPost, "/products", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -93,11 +92,7 @@ func TestCreateProduct_Success(t *testing.T) {
 
 func TestCreateProduct_BadRequest(t *testing.T) {
 	// TODO: Написать Unit-тест для создания продукта с невалидным JSON (400 Bad Request)
-	mock := &ProductsMock{
-		CreateProductFunc: func(ctx context.Context, product models.Product) (int, error) {
-			return 1, nil
-		},
-	}
+	mock := productmocks.NewProducts(t)
 
 	// Создаем HTTP-запрос POST /products
 	body := `{"Name":Dog Food", "Price":20, "Stock":-1}`
@@ -120,11 +115,10 @@ func TestCreateProduct_BadRequest(t *testing.T) {
 
 func TestCreateProduct_Fail(t *testing.T) {
 	// TODO: Написать Unit-тест для создания продукта при ошибке сервиса (500 Internal Server Error)
-	mock := &ProductsMock{
-		CreateProductFunc: func(ctx context.Context, product models.Product) (int, error) {
-			return 1, errors.New("DB error")
-		},
-	}
+	mock := productmocks.NewProducts(t)
+	mock.On("CreateProduct", testifymock.Anything, testifymock.Anything).
+		Return(1, errors.New("DB error")).
+		Once()
 
 	// Создаем HTTP-запрос POST /products
 	body := `{"Name":"Dog Food", "Price":20, "Stock":5}`
@@ -151,11 +145,10 @@ func TestCreateProduct_Fail(t *testing.T) {
 
 func TestUpdateProduct_Success(t *testing.T) {
 	// TODO: Написать Unit-тест для обновления продукта (200 OK)
-	mock := &ProductsMock{
-		UpdateProductFunc: func(ctx context.Context, product models.Product) error {
-			return nil
-		},
-	}
+	mock := productmocks.NewProducts(t)
+	mock.On("UpdateProduct", testifymock.Anything, testifymock.Anything).
+		Return(nil).
+		Once()
 
 	// Создаем HTTP-запрос PUT /products
 
@@ -181,11 +174,7 @@ func TestUpdateProduct_Success(t *testing.T) {
 
 func TestUpdateProduct_BadRequest(t *testing.T) {
 	// TODO: Написать Unit-тест для обновления продукта с невалидным JSON (400 Bad Request)
-	mock := &ProductsMock{
-		UpdateProductFunc: func(ctx context.Context, product models.Product) error {
-			return nil
-		},
-	}
+	mock := productmocks.NewProducts(t)
 
 	// Создаем HTTP-запрос PUT /products
 
@@ -211,11 +200,10 @@ func TestUpdateProduct_BadRequest(t *testing.T) {
 
 func TestUpdateProduct_Fail(t *testing.T) {
 	// TODO: Написать Unit-тест для обновления продукта при ошибке сервиса (500 Internal Server Error)
-	mock := &ProductsMock{
-		UpdateProductFunc: func(ctx context.Context, product models.Product) error {
-			return errors.New("BD error")
-		},
-	}
+	mock := productmocks.NewProducts(t)
+	mock.On("UpdateProduct", testifymock.Anything, testifymock.Anything).
+		Return(errors.New("BD error")).
+		Once()
 
 	// Создаем HTTP-запрос PUT /products
 
@@ -245,11 +233,10 @@ func TestUpdateProduct_Fail(t *testing.T) {
 
 func TestDeleteProduct_Success(t *testing.T) {
 	// TODO: Написать Unit-тест для удаления продукта (200 OK)
-	mock := &ProductsMock{
-		DeleteProductFunc: func(ctx context.Context, id int) error {
-			return nil
-		},
-	}
+	mock := productmocks.NewProducts(t)
+	mock.On("DeleteProduct", testifymock.Anything, 1).
+		Return(nil).
+		Once()
 
 	// Создаем HTTP-запрос Delete /products
 	req := httptest.NewRequest(http.MethodDelete, "/products/1", nil)
@@ -273,11 +260,7 @@ func TestDeleteProduct_Success(t *testing.T) {
 
 func TestDeleteProduct_BadRequest(t *testing.T) {
 	// TODO: Написать Unit-тест для удаления продукта с пустым id (400 Bad Request)
-	mock := &ProductsMock{
-		DeleteProductFunc: func(ctx context.Context, id int) error {
-			return nil
-		},
-	}
+	mock := productmocks.NewProducts(t)
 
 	// Создаем HTTP-запрос Delete /products
 	req := httptest.NewRequest(http.MethodDelete, "/products/1", nil)
@@ -298,11 +281,10 @@ func TestDeleteProduct_BadRequest(t *testing.T) {
 
 func TestDeleteProduct_Fail(t *testing.T) {
 	// TODO: Написать Unit-тест для удаления продукта при ошибке сервиса (500 Internal Server Error)
-	mock := &ProductsMock{
-		DeleteProductFunc: func(ctx context.Context, id int) error {
-			return errors.New("DB error")
-		},
-	}
+	mock := productmocks.NewProducts(t)
+	mock.On("DeleteProduct", testifymock.Anything, 1).
+		Return(errors.New("DB error")).
+		Once()
 
 	// Создаем HTTP-запрос Delete /products
 	req := httptest.NewRequest(http.MethodDelete, "/products/1", nil)
